@@ -51,7 +51,7 @@ The `id` looks like `wk-2026-12-28-abc123-1`. The date is the Monday of the week
 
 ## An exercise
 
-Every exercise has `id`, `name` and `muscle`. A done task also has `sets`:
+Every exercise has `id`, `name` and `muscle`. It may have a `reason`: text that says why it went differently, such as `"Shoulder pain"`. The same text is in `notes`. A done task also has `sets`:
 
 ```json
 { "weight": 60, "reps": 8 }
@@ -94,7 +94,7 @@ type TrainingTask = {
   notes: string; comment: string; exercises: Exercise[];
 };
 type Exercise = {
-  id: string; name: string; muscle: string;
+  id: string; name: string; muscle: string; reason?: string;
   sets?: { weight?: number; reps?: number; seconds?: number; type?: "warmup" | "drop" }[];
   plan?: { sets: number; low: number; high: number; unit: "reps" | "seconds"; weight?: number; rest: number };
 };

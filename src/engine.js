@@ -359,6 +359,7 @@ box-tap|Box toe taps|cond|Conditioning|box|1|bt|Quick light taps, stay on the ba
     if (max && t.w > max) { const heavy = t.last.w >= max; return { ...t, w:max, r:heavy ? Math.min(30, Math.max(x.hi, Math.min(...t.last.sets.map(s => s.r)) + 1)) : x.hi, why:'Your heaviest here, so add reps' }; }
     return t;
   }
+  // A reason noted with an exercise (n) says why it went differently, so a short set is not read as lost strength.
   function aim(x, e, logs, u, today) {
     for (const l of logs) {
       const h = l.items?.find(i => i.id === x.id && i.sets.some(s => !s.k)); if (!h) continue;
@@ -368,6 +369,10 @@ box-tap|Box toe taps|cond|Conditioning|box|1|bt|Quick light taps, stay on the ba
       const full = sets.length >= x.sets && top.length === sets.length;
       const days = (pd(today) - pd(l.date)) / 864e5;
       if (w && days > 21) { const st = step(e, u); return { w: Math.max(st, Math.floor(w * .9 / st) * st), r: x.lo, last, why:'Lighter after a break' }; }
+      const st1 = step(e, u), why = h.n?.r;
+      if (why === 'pain') return { w, r: Math.max(1, Math.min(low, x.hi)), last, why:`No increase: you noted ${h.n.a ? h.n.a.toLowerCase() + ' ' : ''}pain last time` };
+      if (why === 'heavy' && w) return { w: Math.max(st1, w - st1), r: x.lo, last, why:'Lighter: it was too heavy last time' };
+      if (why && (low < x.lo || sets.length < x.sets)) { const before = aim(x, e, logs.filter(o => o !== l), u, today); return before.last && (!w || before.w) ? { ...before, last, why:'Your usual target. Last time had a reason' } : { w, r: x.lo, last, why:'Same weight. Last time had a reason' }; }
       if (w && low < x.lo - 2 && l.effort !== 'hard') { const st = step(e, u); return { w: Math.max(st, Math.floor(oneRM(w, low) / (1 + x.lo / 30) / st) * st), r: x.lo, last, why:'Lighter, for more reps' }; }
       if (l.effort === 'hard') return { w, r: Math.min(x.hi, Math.max(low, 1)), last, why:'Repeat, last time was hard' };
       if (e.timed) return { w, r: Math.min(x.hi, low + 5), last, why: low < x.hi ? '5 seconds longer' : 'Hold steady' };
@@ -437,7 +442,7 @@ box-tap|Box toe taps|cond|Conditioning|box|1|bt|Quick light taps, stay on the ba
   function stalled(plan, logs, u, lib = LIB) {
     const ids = [...new Set(plan.workouts.filter(w => !w.oneoff).flatMap(w => w.items.map(x => x.id)))];
     return ids.filter(id => { const e = lib[id]; if (!e || e.timed) return false;
-      const h = logs.filter(l => l.items).map(l => [l, l.items.find(i => i.id === id)]).filter(x => x[1]?.sets.some(s => !s.k)).slice(0, 6)
+      const h = logs.filter(l => l.items).map(l => [l, l.items.find(i => i.id === id)]).filter(x => x[1]?.sets.some(s => !s.k) && (!x[1].n || x[1].n.r === 'heavy')).slice(0, 6)
         .map(([l, i]) => Math.max(...i.sets.filter(s => !s.k).map(s => s.w ? oneRM(exact(s.w, l.u, u), s.r) : e.body ? s.r : 0)));
       return h.length >= 5 && Math.max(...h.slice(0, 4)) <= Math.max(...h.slice(4)) * 1.005 && Math.max(...h) > 0; });
   }
