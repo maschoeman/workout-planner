@@ -180,7 +180,7 @@ const T = {
       <section><h2>Your workouts</h2><ul class="list">${S.plan.workouts.map(w => { const ds = D.filter((_, i) => S.plan.week[i] === w.id);
         return `<li><button class="item" data-a="workout" data-id="${w.id}"><span class="thumb">${w.items[0] ? pic(ex(w.items[0].id, w.items[0])) : ''}</span><span class="g"><b>${esc(w.name)}</b><small>${ds.length ? 'Every ' + ds.join(', ') : 'No fixed day'}${many() ? ', ' + esc(place(w.place).name) : ''}</small></span><span class="r">${E.minutes(w.items, lib())} min<small>${plural(w.items.length, 'exercise')}</small></span></button></li>`; }).join('')}</ul>
       <div class="row"><button class="btn main" data-a="gen">Generate a workout</button><button class="btn" data-a="ai">Ask Claude</button><button class="btn" data-a="routines">Ready-made workouts</button><button class="btn" data-a="refreshNow">Refresh my plan</button></div></section>
-      ${S.custom?.items?.length ? `<section><h2>Your own exercises</h2><ul class="list">${S.custom.items.map(c => ex(c.id)).map(e => `<li><button class="item" data-a="mine" data-id="${esc(e.id)}"><span class="thumb">${pic(e)}</span><span class="g"><b>${esc(e.name)}</b><small>${esc(e.muscle)}</small></span><span class="r">Edit</span></button></li>`).join('')}</ul></section>` : ''}
+      <section><h2>Your own exercises</h2>${S.custom?.items?.length ? `<ul class="list">${S.custom.items.map(c => ex(c.id)).map(e => `<li><button class="item" data-a="mine" data-id="${esc(e.id)}"><span class="thumb">${pic(e)}</span><span class="g"><b>${esc(e.name)}</b><small>${esc(e.muscle)}</small></span><span class="r">Edit</span></button></li>`).join('')}</ul>` : ''}<button class="btn" data-a="newOwn">Add your own exercise</button></section>
       <section><h2>Places and equipment</h2><ul class="list">${S.profile.places.map((p, i) => `<li><button class="item" data-a="placeNow" data-i="${i}"><span><b>${esc(p.name)}</b><small>${p.equip.length ? esc(p.equip.slice(0, 4).map(q => E.EQUIP[q]).join(', ')) + (p.equip.length > 4 ? ` and ${p.equip.length - 4} more` : '') : 'Bodyweight only'}</small></span><span class="r">Edit</span></button></li>`).join('')}</ul></section>
       <section><h2>Settings</h2><div class="row"><button class="btn" data-a="settings">Change my setup</button><button class="btn" data-a="backup">Back up, restore or Excel</button>${inClaude ? '' : '<button class="btn" data-a="key">Claude connection</button><button class="btn" data-a="syncSet">Sync my devices</button>'}</div>
       ${UI.mode === 'local' ? `<small>${inClaude ? 'Saving on this device only. Open the app signed in to Claude to keep your training on every device.' : 'Your training is saved on this device only, and works with no connection. ' + (getSync() ? syncText() : 'Make a backup now and then, or sync it.')}</small>` : ''}</section></div>`;
@@ -520,6 +520,7 @@ const SH = {
     const { id, mus } = UI.wm, w = findW(id); if (!w) return head('Workout') + '<p>This workout was removed.</p>';
     return head('Muscles for ' + esc(w.name)) + `<fieldset><legend>Train these</legend>${chips('m.mus', MUS, mus)}</fieldset><button class="btn main" data-a="musclesSet">Build new exercises</button><small>This replaces the exercises in this workout with ones for these muscles that fit your equipment at ${esc(place(w.place).name)}. You can undo it.</small><button class="btn" data-a="workout" data-id="${id}">Back</button>`;
   },
+  newOwn() { return head('Add your own exercise') + ownForm() + '<small>It then shows up when you add or swap an exercise in any workout.</small>'; },
   editItem(id, i) {
     const x = findW(id)?.items[i]; if (!x) return head('Exercise');
     const e = ex(x.id, x), f = (k, n) => `<label for="i-${k}">${n}<input id="i-${k}" inputmode="numeric" autocomplete="off" value="${x[k]}"></label>`;
@@ -533,14 +534,14 @@ const SH = {
   pick(to, id, i) {
     const items = to === 'a' ? S.active.items : findW(id).items, cur = i == null ? null : ex(items[i].id, items[i]);
     const have = new Set(items.map(x => x.id)), best = cur && lib()[cur.id] ? E.alts(cur.id, pro(to === 'a' ? S.active.place : findW(id).place), lib()).filter(e => !have.has(e.id)) : [];
-    const row = e => `<li data-m="${esc(e.muscle)}" data-s="${esc((e.name + ' ' + e.muscle + ' ' + E.PAT[e.pat]).toLowerCase())}"><button class="item" data-a="picked" data-to="${to}" data-id="${esc(id || '')}" data-i="${i ?? ''}" data-e="${esc(e.id)}"><span class="thumb">${pic(e)}</span><span class="g"><b>${esc(e.name)}</b><small>${esc(e.muscle)}, ${e.eq.length ? kitText(e) : e.own ? 'your own' : 'no equipment'}</small></span></button></li>`;
+    const row = e => `<li data-m="${esc(e.muscle)}" data-s="${esc(E.words(e))}"><button class="item" data-a="picked" data-to="${to}" data-id="${esc(id || '')}" data-i="${i ?? ''}" data-e="${esc(e.id)}"><span class="thumb">${pic(e)}</span><span class="g"><b>${esc(e.name)}</b><small>${esc(e.muscle)}, ${e.eq.length ? kitText(e) : e.own ? 'your own' : 'no equipment'}</small></span></button></li>`;
     const pid = to === 'a' ? S.active.place : findW(id).place, rest = Object.values(lib()).filter(e => !have.has(e.id) && !best.includes(e)).sort((a, b) => a.name.localeCompare(b.name)), can = rest.filter(e => E.fits(e, place(pid).equip)), cannot = rest.filter(e => !can.includes(e));
-    return head(cur ? 'Swap ' + esc(cur.name) + (to === 'all' ? ' everywhere' : '') : 'Add an exercise') + `<input id="find" type="search" autocomplete="off" placeholder="Search by name or muscle" aria-label="Search exercises">
-    <fieldset><legend>Muscles</legend><div class="chips">${[...E.BODY, 'Full body', 'Conditioning', 'Other'].filter(m => m !== 'Other' || Object.values(lib()).some(e => e.muscle === m)).map(m => `<button class="chip" data-a="musF" data-v="${m}" aria-pressed="false">${m}</button>`).join('')}</div></fieldset><p id="noFind" hidden>No exercise matches. Choose other muscles or change the search.</p>
+    return head(cur ? 'Swap ' + esc(cur.name) + (to === 'all' ? ' everywhere' : '') : 'Add an exercise') + `<input id="find" type="search" autocomplete="off" placeholder="Name, muscle or machine" aria-label="Search exercises">
+    <fieldset><legend>Muscles</legend><div class="chips">${[...E.BODY, 'Full body', 'Conditioning', 'Other'].filter(m => m !== 'Other' || Object.values(lib()).some(e => e.muscle === m)).map(m => `<button class="chip" data-a="musF" data-v="${m}" aria-pressed="false">${m === 'Conditioning' ? 'Cardio' : m}</button>`).join('')}</div></fieldset><p id="noFind" hidden>No exercise matches. Change the search or the muscles, or add your own below.</p>
     ${best.length ? `<fieldset class="grp"><legend>Trains the same thing</legend><ul class="list">${best.map(row).join('')}</ul></fieldset>` : ''}
     <fieldset class="grp"><legend>With your equipment at ${esc(place(pid).name)}</legend><ul class="list">${can.map(row).join('')}</ul></fieldset>
     ${cannot.length ? `<fieldset class="grp"><legend>Needs other equipment</legend><ul class="list">${cannot.map(row).join('')}</ul></fieldset>` : ''}
-    <fieldset><legend>Not listed? Add your own</legend><label for="ownName">Name<input id="ownName" maxlength="60" autocomplete="off"></label><label for="ownMus">Muscle<select id="ownMus">${[...new Set(Object.values(E.LIB).map(e => e.muscle)), 'Other'].map(m => `<option>${m}</option>`).join('')}</select></label>${secSelect('ownSec')}<label for="ownKind">Tracked by<select id="ownKind"><option value="w">Weight and reps</option><option value="b">Reps only</option><option value="t">Time</option></select></label><button class="btn" data-a="own" data-to="${to}" data-id="${esc(id || '')}" data-i="${i ?? ''}">Add my exercise</button></fieldset>`;
+    <fieldset><legend>Not listed? Add your own</legend>${ownForm(to, id, i)}</fieldset>`;
   },
   gen() {
     const g = UI.gen, w = g.w;
@@ -597,6 +598,7 @@ const SH = {
     <button class="btn main" data-a="shareLog" data-id="${esc(id)}">Make a picture to share</button>${inClaude ? '' : `<button class="btn" data-a="strava" data-id="${esc(id)}">Save a file for Strava</button><small>Then upload it at <a class="link" href="https://www.strava.com/upload/select" target="_blank" rel="noopener">strava.com/upload/select</a>.</small>`}<button class="btn bad" data-a="delLog" data-id="${esc(id)}">Delete this entry</button>`; }
 };
 const rpeField = (note = '') => `<fieldset><legend>How hard was it, out of 10?</legend>${chips('rpe', [1,2,3,4,5,6,7,8,9,10].map(n => [n, n]), UI.rpe, 'ten')}<small>1 is very easy, 5 is steady work, 10 is everything you had. ${note}</small></fieldset>`;
+const ownForm = (to = '', id = '', i = null) => { UI.ownPhoto = null; return `<label for="ownName">Name<input id="ownName" maxlength="60" autocomplete="off"></label><label for="ownMus">Muscle<select id="ownMus">${[...new Set(Object.values(E.LIB).map(e => e.muscle)), 'Other'].map(m => `<option>${m}</option>`).join('')}</select></label>${secSelect('ownSec')}<label for="ownKind">Tracked by<select id="ownKind"><option value="w">Weight and reps</option><option value="b">Reps only</option><option value="t">Time</option></select></label><label class="btn file"><span id="ownPic">Add a photo (optional)</span><input type="file" id="ownPhoto" accept="image/*"></label><button class="btn main" data-a="own" data-to="${to}" data-id="${esc(id || '')}" data-i="${i ?? ''}">Add my exercise</button>`; };
 const secSelect = (id, v) => `<label for="${id}">Also works (optional)<select id="${id}"><option value="">Nothing else</option>${E.BODY.map(m => `<option${m === v ? ' selected' : ''}>${m}</option>`).join('')}</select></label>`;
 const kitText = e => e.eq.map(q => q.split('/').map(o => (E.EQUIP[o] || o).toLowerCase()).join(' or ')).join(' + ');
 function sheet(name, ...args) { UI.sheet = [name, ...args]; const d = $('sheet'); $('sheetIn').innerHTML = SH[name](...args); if (!d.open) d.showModal(); d.scrollTop = 0; }
@@ -922,9 +924,8 @@ function putExercise(to, id, i, eid) {
 }
 // Narrows the exercise list by the search box and the chosen muscles.
 function findIn() {
-  const q = $('find').value.trim().toLowerCase().split(/\s+/), on = new Set([...document.querySelectorAll('[data-a="musF"][aria-pressed="true"]')].map(c => c.dataset.v)); let all = 0;
-  document.querySelectorAll('.grp').forEach(g => { let n = 0; g.querySelectorAll('li').forEach(l => { l.hidden = !((!on.size || on.has(l.dataset.m)) && q.every(w => l.dataset.s.includes(w))); n += !l.hidden; }); g.hidden = !n; all += n; });
-  $('noFind').hidden = !!all;
+  const q = $('find').value.trim(), on = new Set([...document.querySelectorAll('[data-a="musF"][aria-pressed="true"]')].map(c => c.dataset.v)); const pass = near => { let all = 0; document.querySelectorAll('.grp').forEach(g => { let n = 0; g.querySelectorAll('li').forEach(l => { l.hidden = !((!on.size || on.has(l.dataset.m)) && E.finds(q, l.dataset.s, near)); n += !l.hidden; }); g.hidden = !n; all += n; }); return all; };
+  const all = pass(false) || pass(true); $('noFind').hidden = !!all; const o = $('ownName'); if (o.value === (o.dataset.q || '')) o.value = o.dataset.q = all ? '' : q; // a name you typed yourself stays
 }
 const A = {
   how: d => sheet('how', d.id, ...($('sheet').open && UI.sheet[0] !== 'how' ? UI.sheet : [])), howBack: () => sheet(...UI.sheet.slice(2)),
@@ -1025,7 +1026,8 @@ const A = {
   dropWorkout(d) { editPlan(p => { p.workouts = p.workouts.filter(w => w.id !== d.id); for (const o of [p.week, p.moves]) for (const k in o) if (o[k] === d.id) delete o[k]; }, 'Workout deleted'); closeSheet(); },
   pickFor: d => sheet('pick', d.all ? 'all' : 'w', d.id, d.i == null ? null : +d.i), picked: d => putExercise(d.to, d.id, d.i, d.e),
   own(d) { const name = $('ownName').value.trim(), k = $('ownKind').value; if (!name) return toast('Give the exercise a name.');
-    const c = { id:'own-' + E.uid(), name, muscle:$('ownMus').value, pat:'other', sec:$('ownSec').value ? [$('ownSec').value] : [], timed:k === 't', body:k !== 'w' }; save('custom', { items:[...(S.custom?.items || []), c] }); putExercise(d.to, d.id, d.i, c.id); },
+    const c = { id:'own-' + E.uid(), name, muscle:$('ownMus').value, pat:'other', sec:$('ownSec').value ? [$('ownSec').value] : [], timed:k === 't', body:k !== 'w' }; save('custom', { items:[...(S.custom?.items || []), c] }); if (UI.ownPhoto) save('photos/' + c.id, { d:UI.ownPhoto }); if (d.to) return putExercise(d.to, d.id, d.i, c.id); closeSheet(); render(); toast(name + ' is in your exercises'); },
+  newOwn: () => sheet('newOwn'),
   gen: d => { const rec = E.recovery(logs(), Date.now(), lib()), [f] = E.rested(rec), tired = Math.min(...Object.values(rec)) < 80;
     UI.gen = { focus:tired ? f : 'full', auto:tired ? 'Chosen because these muscles are the most rested now.' : '', style:'sets', minutes:S.profile.minutes, place:place(E.planned(S.plan, d.d || today())?.place).id, date:d.d || null, w:null }; roll(); sheet('gen'); },
   again: () => { roll(); again(); }, genStart: () => { keepFresh(UI.gen.w.items); begin(UI.gen.w); },
@@ -1130,6 +1132,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'lift') { UI.lift = e.target.value; render(); }
   if (e.target.id === 'meas') { UI.meas = e.target.value; render(); }
+  if (e.target.id === 'ownPhoto' && e.target.files[0]) shrink(e.target.files[0], 520, .72).then(d => { UI.ownPhoto = d; $('ownPic').textContent = 'Photo added. Tap to change it'; }, () => toast('This picture could not be opened.'));
   if (e.target.id === 'exPhoto' && e.target.files[0]) shrink(e.target.files[0], 520, .72).then(d => { save('photos/' + e.target.dataset.id, { d }); again(); render(); toast('Photo saved'); }, () => toast('This picture could not be opened.'));
   if (e.target.id === 'wkFiles' && e.target.files.length) Promise.all([...e.target.files].map(f => f.text())).then(A.lookRead, () => toast('These files could not be opened.'));
   if (e.target.id === 'aiPhoto' && e.target.files[0]) { UI.ai.text = $('aiText').value; shrink(e.target.files[0], 1500, .8).then(d => { UI.ai.photo = d; again(); }, () => toast('This picture could not be opened.')); }

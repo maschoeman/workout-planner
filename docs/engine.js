@@ -158,7 +158,7 @@ trx-knee|Suspension knee tuck|core|Core|trx|2|b|Feet in the straps, pull your kn
 rope-skip|Skipping rope|cond|Conditioning|rope|1|btk|Small jumps, turn the rope with your wrists.
 tread-run|Treadmill intervals|cond|Conditioning|tread|2|btk|Fast but controlled, step off safely between rounds.
 elliptical|Elliptical intervals|cond|Conditioning|ellip|1|bt|Push and pull with your arms too.
-stairs|Stair climber|cond|Conditioning|stairs|1|btk|Whole foot on the step, light hands.
+stairs|Stepmill or stair climber|cond|Conditioning|stairs|1|btk|Whole foot on the step, light hands.
 ski-erg|Ski erg|cond|Conditioning|ski|1|bt|Hinge and drive down with your core.
 box-tap|Box toe taps|cond|Conditioning|box|1|bt|Quick light taps, stay on the balls of your feet.`;
 
@@ -182,9 +182,21 @@ box-tap|Box toe taps|cond|Conditioning|box|1|bt|Quick light taps, stay on the ba
     'Bars, straps and bands': { pull:'Pull-up bar', dip:'Dip bars', trx:'Suspension straps', band:'Long resistance bands', mini:'Mini loop bands', wheel:'Ab wheel' },
     'Cables and machines': { cable:'Cable pulley', latm:'Lat pulldown', rowm:'Seated row', chestm:'Chest press', pec:'Pec deck', shoulderm:'Shoulder press', apull:'Assisted pull-up',
       smith:'Smith machine', legpress:'Leg press', hack:'Hack squat', legext:'Leg extension', legcurl:'Leg curl', calfm:'Calf raise', abduct:'Hip abduction', adductm:'Hip adduction', latraise:'Lateral raise', bicepm:'Biceps curl', tricepm:'Triceps press', crunchm:'Ab crunch', hyper:'Back extension bench' },
-    'Cardio': { tread:'Treadmill', bike:'Exercise bike', airbike:'Air bike', rower:'Rowing machine', ellip:'Elliptical', stairs:'Stair climber', ski:'Ski erg', rope:'Skipping rope' } };
+    'Cardio': { tread:'Treadmill', bike:'Exercise bike', airbike:'Assault or air bike', rower:'Rowing machine', ellip:'Elliptical', stairs:'Stepmill or stair climber', ski:'Ski erg', rope:'Skipping rope' } };
+  // Other names people use for equipment and exercises, for the search box.
+  const ALSO = { bar:'olympic bar', rack:'power rack cage', db:'dumbell db', kb:'kettle bell', ezbar:'ez-bar curl bar', trap:'hex bar', land:'land mine t-bar', medball:'med ball slam ball', incl:'incline bench', box:'plyo box stepper bench', ball:'swiss ball gym ball exercise ball', preachb:'scott bench',
+    pull:'pullup chinup bar', dip:'parallel bars dip station captains chair', trx:'trx suspension trainer rings', band:'theraband tube resistance band', mini:'booty band loop', wheel:'ab roller',
+    cable:'cable machine crossover functional trainer', latm:'lat pull down machine pulldown', rowm:'row machine low row', chestm:'chest press machine hammer strength', pec:'pec fly machine chest fly butterfly peck deck', shoulderm:'shoulder press machine overhead', apull:'assisted chin dip machine gravitron', smith:'smiths machine',
+    legpress:'leg press machine sled', hack:'hack squat machine', legext:'leg extension machine quad', legcurl:'hamstring curl machine lying seated', calfm:'calf machine', abduct:'abductor machine outer thigh', adductm:'adductor machine inner thigh', latraise:'side raise machine', bicepm:'arm curl machine', tricepm:'tricep extension machine', crunchm:'abdominal machine', hyper:'hyperextension roman chair ghd',
+    tread:'tread mill running machine run walk jog', bike:'stationary spin bike spinning cycle cycling upright recumbent watt bike', airbike:'assault airbike echo bike fan bike airdyne', rower:'rower row erg concept 2 rowerg ergometer', ellip:'cross trainer crosstrainer eliptical arc trainer', stairs:'step mill stairmaster stairclimber stair master step machine stepper stairs', ski:'skierg ski machine concept 2', rope:'jump rope skip rope' };
+  const words = e => [e.name, e.muscle, e.muscle === 'Conditioning' ? 'cardio' : '', PAT[e.pat], ...(e.eq || []).flatMap(q => q.split('/').flatMap(o => [EQUIP[o], ALSO[o]]))].filter(Boolean).join(' ').toLowerCase();
+  // Does a search fit the text? near also allows a typing mistake or two in longer words.
+  function finds(q, text, near) {
+    const t = text.split(/[^a-z0-9]+/), off = (a, b) => { let p = [], c = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const o = p; p = c; c = [i]; for (let j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], o[j - 2] + 1); } } return c[b.length]; };
+    return q.toLowerCase().split(/[^a-z0-9]+/).every(w => t.some(x => x.includes(w)) || (near && w.length > 3 && t.some(x => x[0] === w[0] && off(w, x) <= (w.length > 6 ? 2 : 1))));
+  }
   const EQUIP = Object.assign({}, ...Object.values(KIT));
-  const FULL = Object.keys(EQUIP).filter(k => !['trap','land','hack','ski','abduct','medball','preachb','adductm','latraise','bicepm','tricepm','crunchm','airbike'].includes(k));
+  const FULL = Object.keys(EQUIP).filter(k => !['trap','land','hack','ski','abduct','medball','preachb','adductm','latraise','bicepm','tricepm','crunchm'].includes(k));
   const PRESETS = { full:['Full gym', FULL], home:['Dumbbell home gym', ['db','incl','band','mini','pull']], garage:['Garage gym', ['bar','rack','db','incl','plate','pull','band']], none:['Bodyweight only', []] };
   // The first version had eight broad equipment types and one place. Turn that into places.
   const OLD = { bar:['bar','rack'], db:['db'], bench:['bench','incl'], kb:['kb'], band:['band'], pull:['pull'], cardio:['tread','bike','rower'],
@@ -475,6 +487,6 @@ box-tap|Box toe taps|cond|Conditioning|box|1|bt|Quick light taps, stay on the ba
     return { ...t, fav, mus, months, days, pr, streak:streak(L, goal, y + '-12-31'), gain:Object.entries(gain).filter(g => g[1] > 0).sort((a, b) => b[1] - a[1]).map(([id, v]) => ({ id, v, from:first[id] })), low:BODY.filter(m => !['Forearms','Inner thighs','Lower back'].includes(m)).map(m => [m, mus.find(x => x[0] === m)?.[1] || 0]).sort((a, b) => a[1] - b[1])[0] };
   }
 
-  return { listed, MOVES, ROUTINES:More.routines, BODY, warm, cool, moveTime, group, pair, recovery, rested, rpeOf, load, kcal, volume, exact, stalled, review, refresh, streak, span, records, year, LIB, PAT, KIT, EQUIP, PRESETS, upgrade, placeOf, at, fits, uses, adapt, GOALS, FOCUS, SPLIT, ONEOFF, uid, usable, minutes, dose, build, makePlan, ds, pd, add, dow, monday, planned, conv, step, oneRM, target, bests, alts };
+  return { listed, words, finds, MOVES, ROUTINES:More.routines, BODY, warm, cool, moveTime, group, pair, recovery, rested, rpeOf, load, kcal, volume, exact, stalled, review, refresh, streak, span, records, year, LIB, PAT, KIT, EQUIP, PRESETS, upgrade, placeOf, at, fits, uses, adapt, GOALS, FOCUS, SPLIT, ONEOFF, uid, usable, minutes, dose, build, makePlan, ds, pd, add, dow, monday, planned, conv, step, oneRM, target, bests, alts };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

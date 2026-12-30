@@ -162,7 +162,7 @@ butt-kick|Heel flicks|cond|Conditioning||1|bt|Quick heels towards your hips.|run
 squat-thrust|Squat thrusts|cond|Conditioning||1|bt|A burpee without the jump.|burpee
 box-jump|Box jump|cond|Conditioning|box|2|btk|Land softly and step down.|boxjump||box
 ball-slam|Ball slam|cond|Conditioning|medball|1|tl|Reach tall, slam hard, use your hips.|slam|ball
-air-bike|Air bike intervals|cond|Conditioning|airbike|1|bt|Push and pull with your arms too.|bike||bike
+air-bike|Assault bike intervals|cond|Conditioning|airbike|1|bt|Push and pull with your arms too.|bike||bike
 march|Fast marching|cond|Conditioning||1|bt|Knees to hip height, swing your arms.|knees`;
 
   // What to do, by movement. Shared by every exercise with the same drawing.
