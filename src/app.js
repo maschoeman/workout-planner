@@ -120,6 +120,8 @@ const MUS = E.BODY.map(m => [m, m]);
 const unmet = w => { const no = (w.muscles || []).filter(m => !w.items.some(x => ex(x.id, x).muscle === m)); return no.length ? `<small>Not included: ${esc(no.join(', ').toLowerCase())}. ${no.length > 1 ? 'They need' : 'It needs'} more time, or equipment that ${esc(place(w.place).name)} doesn't have.</small>` : ''; };
 const withPics = (opts, ids) => opts.map(([k, n]) => [k, pic(E.LIB[ids[k]]) + n]);
 const placeList = ps => `<ul class="list">${ps.map((p, i) => `<li><button type="button" class="item" data-a="place" data-i="${i}"><span><b>${esc(p.name)}</b><small>${p.equip.length ? plural(p.equip.length, 'piece') + ' of equipment' : 'Bodyweight only'}${p.guess ? ', my guess' : ''}</small></span><span class="r">Edit</span></button></li>`).join('')}</ul>`;
+// Exercises of a workout that are not in that day's log yet.
+const left = (w, date) => { const have = new Set(lifts(date).filter(l => l.wid === w.id).flatMap(l => l.items.map(i => i.id))); return w.items.filter(x => !have.has(x.id)); };
 const switcher = (k, pid) => many() ? `<div class="swap" role="group" aria-label="Where you train">${S.profile.places.map(p => `<button class="chip" data-a="at" data-d="${k}" data-p="${p.id}" aria-pressed="${p.id === pid}">${esc(p.name)}</button>`).join('')}</div>` : '';
 function setupForm() {
   const f = UI.form;
@@ -158,11 +160,11 @@ const T = {
     const sub = all ? `${n} of ${plural(all, 'workout')} done this week.` : 'Nothing planned this week.';
     const show = w && !done.length ? w : next && dayWorkout(next), guess = S.profile.places.findIndex(p => p.guess), rv = !S.active && E.review(S.plan, logs(), unit(), t, lib());
     return `<section class="hero h-${g}"><p>${long(t)}</p><h1>${esc(title)}</h1><p>${w && !done.length ? `${plural(w.items.length, 'exercise')}, about ${E.minutes(w.items, lib())} minutes. ` : ''}${all ? '' : sub}</p><div class="stage">${Figures.svg(g === 'move' ? E.MOVES['c-child'] || Object.values(E.MOVES).at(-1) : se, true, '', g)}</div>${w && !done.length && !S.active ? switcher(t, place(w.place).id) : ''}
-      <div class="row go">${S.active ? '<button class="btn white" data-a="resume">Continue workout</button>' : w && !done.length ? `<button class="btn white" data-a="start" data-d="${t}">Start workout</button>` : '<button class="btn white" data-a="gen">Generate a workout</button>'}<button class="btn ghost" data-a="act">Log an activity</button></div>
+      <div class="row go">${S.active ? '<button class="btn white" data-a="resume">Continue workout</button>' : w && !done.length ? `<button class="btn white" data-a="start" data-d="${t}">Start workout</button>` : '<button class="btn white" data-a="gen">Generate a workout</button>'}${w && !done.length && !S.active ? `<button class="btn ghost" data-a="did" data-d="${t}">Mark as done</button>` : ''}<button class="btn ghost" data-a="act">Log an activity</button></div>
       </section><section class="rackband"><div class="head"><h2>This week</h2><b>${n} of ${all}</b></div>${barbell()}</section>
     <div class="wrap">
       ${guess >= 0 ? `<div class="note"><p>Check the equipment in your ${esc(S.profile.places[guess].name)}. I guessed it.</p><button class="btn" data-a="placeNow" data-i="${guess}">Check it</button></div>` : ''}
-      ${missed && !S.active ? `<div class="note"><p>You missed ${esc(E.planned(S.plan, missed).name)} on ${long(missed).split(' ')[0]}.</p><button class="btn" data-a="moveTo" data-from="${missed}" data-to="${w ? '' : t}">${w ? 'Reschedule' : 'Do it today'}</button></div>` : ''}
+      ${missed && !S.active ? `<div class="note"><p>You missed ${esc(E.planned(S.plan, missed).name)} on ${long(missed).split(' ')[0]}.</p><button class="btn" data-a="did" data-d="${missed}">I did it</button><button class="btn" data-a="moveTo" data-from="${missed}" data-to="${w ? '' : t}">${w ? 'Reschedule' : 'Do it today'}</button></div>` : ''}
       ${S.profile.sent !== weekDue() && weekRows(weekDue()).length && (E.dow(t) === 6 || E.dow(t) < 3) ? `<div class="note"><p><b>Your weekly file is ready.</b> Results of ${isoWeek(weekDue())} and next week's workouts, for your Task Hub.</p><button class="btn" data-a="weekly">Make the file</button></div>` : ''}
       ${rv ? `<div class="note"><p><b>${{ block:'Time for a new block.', stuck:'Some lifts have stopped improving.', tired:'Your last three workouts were very hard.' }[rv.why]}</b> ${{ block:`You have trained this plan for ${rv.weeks} weeks.`, stuck:`${rv.stuck.slice(0, 3).map(i => esc(ex(i).name)).join(', ')}.`, tired:'A lighter week helps you recover.' }[rv.why]}</p><button class="btn" data-a="refresh">See my new plan</button></div>` : ''}
       ${show ? `<section><div class="head"><h2>${w && !done.length ? 'What you will do' : `Next: ${esc(show.name)}, ${short(next)}`}</h2><button class="btn" data-a="workout" data-id="${show.id}">Edit</button></div>${show.changed ? `<small>${plural(show.changed, 'exercise')} swapped to fit ${esc(place(show.place).name)}.</small>` : ''}${itemList(show.items, true, show.place)}</section>` : ''}
@@ -321,7 +323,7 @@ function card(x, i) {
   ${show(e)}${works(e)}<p class="tip">${esc(e.cue)}</p><small>${esc(lastText(x.last, e))}. ${esc(x.why)}.</small>
   <div class="set h${nw ? ' nw' : ''}"><span>Set</span>${nw ? '' : `<span>${u}</span>`}<span>${e.timed ? 'Seconds' : 'Reps'}</span><span>Done</span></div>
   ${x.rows.map((r, j) => { const name = r.k ? KIND[r.k][1] : 'Set ' + ++n; return `<div class="set${nw ? ' nw' : ''}${r.ok ? ' ok' : ''}${r.ok && Date.now() - r.at < 400 ? ' pop' : ''}${r.k ? ' k' + r.k : ''}"><button class="kind" data-a="kind" data-i="${i}" data-j="${j}" aria-label="${name}. Tap to change the type of set">${r.k ? KIND[r.k][0] : n}</button>${nw ? '' : `<input id="w${i}-${j}" data-f="w" data-i="${i}" data-j="${j}" inputmode="decimal" autocomplete="off" value="${fmt(r.w)}" aria-label="${name} weight in ${u}">`}<input id="r${i}-${j}" data-f="r" data-i="${i}" data-j="${j}" inputmode="numeric" autocomplete="off" value="${fmt(r.r)}" aria-label="${name} ${e.timed ? 'seconds' : 'reps'}"><button class="tick" data-a="tick" data-i="${i}" data-j="${j}" aria-pressed="${r.ok}" aria-label="${name} ${r.ok ? 'done' : e.timed ? 'start timer' : 'mark done'}">${e.timed && !r.ok ? 'Start' : ic('tick')}</button></div>${j === cur ? `<div class="set pmr${nw ? ' nw' : ''}"><span></span>${nw ? '' : pm('w', st, j)}${pm('r', e.timed ? 5 : 1, j)}<span></span></div>` : ''}`; }).join('')}
-  <div class="links"><button data-a="addSet" data-i="${i}">Add a set</button>${x.rows.length > 1 ? `<button data-a="cutSet" data-i="${i}">Remove a set</button>` : ''}<button data-a="swap" data-i="${i}">Swap exercise</button><button data-a="how" data-id="${esc(e.id)}">How to do it</button></div></article>`;
+  <div class="links">${cur >= 0 ? `<button data-a="allDone" data-i="${i}">Mark all sets done</button>` : ''}<button data-a="addSet" data-i="${i}">Add a set</button>${x.rows.length > 1 ? `<button data-a="cutSet" data-i="${i}">Remove a set</button>` : ''}<button data-a="swap" data-i="${i}">Swap exercise</button><button data-a="how" data-id="${esc(e.id)}">How to do it</button></div></article>`;
 }
 const count = () => { const r = S.active.items.flatMap(x => x.rows); return [r.filter(x => x.ok).length, r.length]; };
 const trainHead = () => { const [a, b] = count(); return `<div class="head"><button class="icon" data-a="leave" aria-label="Back to the app">${ic('left')}</button><h2>${esc(S.active.name)}</h2><button class="btn white" data-a="finish">Finish</button></div><p><span id="elapsed"></span> · ${a} of ${b} sets</p><div class="prog"><i style="width:${b ? a / b * 100 : 0}%"></i></div>`; };
@@ -497,17 +499,19 @@ const SH = {
   day(d) {
     const w = dayWorkout(d), done = on(d), past = d < today();
     return head(long(d)) + (done.length ? `<ul class="list">${done.map(logRow).join('')}</ul>` : '')
-    + (w && !lifts(d).length ? `<div><h3>${esc(w.name)}</h3><small>${past ? 'Missed. Move it to another day if you still want to do it.' : `${plural(w.items.length, 'exercise')}, about ${E.minutes(w.items, lib())} minutes, ${esc(place(w.place).name)}`}</small></div>${!past && many() ? `<div class="chips">${S.profile.places.map(p => `<button class="chip" data-a="at" data-d="${d}" data-p="${p.id}" aria-pressed="${p.id === place(w.place).id}">${esc(p.name)}</button>`).join('')}</div>` : ''}
-      <div class="row">${past ? '' : `<button class="btn main" data-a="start" data-d="${d}">Start now</button>`}<button class="btn" data-a="workout" data-id="${w.id}">See exercises</button></div>
+    + (w && !lifts(d).length ? `<div><h3>${esc(w.name)}</h3><small>${past ? 'Not logged. Did you do it, or do you want to move it to another day?' : `${plural(w.items.length, 'exercise')}, about ${E.minutes(w.items, lib())} minutes, ${esc(place(w.place).name)}`}</small></div>${!past && many() ? `<div class="chips">${S.profile.places.map(p => `<button class="chip" data-a="at" data-d="${d}" data-p="${p.id}" aria-pressed="${p.id === place(w.place).id}">${esc(p.name)}</button>`).join('')}</div>` : ''}
+      <div class="row">${past ? '' : `<button class="btn main" data-a="start" data-d="${d}">Start now</button>`}${d <= today() ? `<button class="btn${past ? ' main' : ''}" data-a="did" data-d="${d}">Mark as done</button>` : ''}<button class="btn" data-a="workout" data-id="${w.id}">See exercises</button></div>
       <label for="moveDate">Move to<input type="date" id="moveDate" min="${today()}" value="${past ? today() : E.add(d, 1)}"></label>
       <div class="row"><button class="btn" data-a="move" data-d="${d}">Move workout</button><button class="btn bad" data-a="skip" data-d="${d}">Skip this day</button></div>` : '')
     + (!w && !past ? `<fieldset><legend>${done.length ? 'Add a workout' : 'Free day. Add a workout?'}</legend><ul class="list">${S.plan.workouts.map(x => `<li><button class="item" data-a="put" data-d="${d}" data-id="${x.id}"><span><b>${esc(x.name)}</b></span><span class="r">${E.minutes(x.items, lib())} min</span></button></li>`).join('')}</ul></fieldset><button class="btn main" data-a="gen" data-d="${d}">Generate one for this day</button>` : '')
+    + (d <= today() && w && lifts(d).some(l => l.wid === w.id) && left(w, d).length ? `<button class="btn" data-a="did" data-d="${d}">Add exercises you also did</button>` : '')
+    + (past && !w && !lifts(d).length ? `<fieldset><legend>Did a workout on this day?</legend><ul class="list">${S.plan.workouts.map(x => `<li><button class="item" data-a="did" data-d="${d}" data-id="${x.id}"><span><b>${esc(x.name)}</b></span><span class="r">Mark as done</span></button></li>`).join('')}</ul></fieldset>` : '')
     + (past || d === today() ? `<button class="btn" data-a="act" data-d="${d}">Log an activity on this day</button>` : '');
   },
   workout(id) {
     const w = findW(id); if (!w) return head('Workout') + '<p>This workout was removed.</p>';
     return head(esc(w.name)) + `<label for="wname">Name<input id="wname" data-w="${id}" maxlength="60" value="${esc(w.name)}"></label>
-    <div class="row"><button class="btn main" data-a="start" data-id="${id}">Start now</button><button class="btn" data-a="ai" data-id="${id}">Tailor with Claude</button></div>
+    <div class="row"><button class="btn main" data-a="start" data-id="${id}">Start now</button><button class="btn" data-a="did" data-id="${id}">Mark as done</button><button class="btn" data-a="ai" data-id="${id}">Tailor with Claude</button></div>
     ${many() ? `<fieldset><legend>Where</legend><div class="chips">${S.profile.places.map(p => `<button class="chip" data-a="wplace" data-id="${id}" data-p="${p.id}" aria-pressed="${p.id === place(w.place).id}">${esc(p.name)}</button>`).join('')}</div><small>Changing the place swaps the exercises you can't do there.</small></fieldset>` : ''}
     ${misfits(w) ? `<div class="note"><p>${plural(misfits(w), 'exercise')} here can't be done with the equipment at ${esc(place(w.place).name)}.</p><button class="btn" data-a="wplace" data-id="${id}" data-p="${place(w.place).id}">Fix it</button></div>` : ''}
     <fieldset><legend>Repeats every</legend><div class="chips days">${D.map((d, i) => `<button class="chip" data-a="repeat" data-id="${id}" data-n="${i}" aria-pressed="${S.plan.week[i] === id}">${d}</button>`).join('')}</div></fieldset>
@@ -564,6 +568,13 @@ const SH = {
     ${rpeField('This sets your next targets. At 9 or 10 the weights stay where they are.')}
     <div class="fields"><label for="mins">Minutes<input id="mins" inputmode="numeric" autocomplete="off" value="${mins}"></label></div><label for="note">Note<textarea id="note" rows="2" maxlength="500"></textarea></label>
     <button class="btn main" data-a="saveLog">Save workout</button><button class="btn bad" data-a="discard">Discard workout</button>`;
+  },
+  // Log a workout that was done without pressing Start.
+  did() {
+    const { w, d, items, more } = UI.did, f = (k, i, n, v, name) => `<label for="${k}${i}">${n}<input id="${k}${i}" inputmode="${k === 'dw' ? 'decimal' : 'numeric'}" autocomplete="off" value="${v}" aria-label="${n}, ${name}"></label>`;
+    return head(more ? 'Add exercises you did' : esc(w.name) + ' done') + (more ? `<p>${esc(w.name)}, ${long(d)}.</p>` : `<label for="didDate">When<input type="date" id="didDate" max="${today()}" value="${d}"></label>`)
+    + `<fieldset><legend>What did you do?</legend><small>Tap an exercise to leave it out. The numbers come from last time, or from your plan, so change what was different.</small><ul class="list">${items.map((x, i) => `<li><div class="did"><button class="chip" data-a="didItem" data-i="${i}" aria-pressed="${x.on}">${ic('tick')}<span>${esc(x.name)}</span></button><div class="fields"${x.on ? '' : ' hidden'}>${f('ds', i, 'Sets', x.sets, esc(x.name))}${f('dr', i, x.t ? 'Seconds' : 'Reps', x.r, esc(x.name))}${x.t && !x.w ? '' : f('dw', i, unit(), x.w ? fmt(x.w) : '', esc(x.name))}</div></div></li>`).join('')}</ul><button class="btn" data-a="didAll">${items.some(x => x.on) ? 'Untick all' : 'Tick all'}</button></fieldset>
+    ${more ? '' : `<label for="didMins">Minutes<input id="didMins" inputmode="numeric" autocomplete="off" value="${UI.did.mins}"></label>${rpeField()}`}<button class="btn main" data-a="didSave">Save</button>`;
   },
   weekly() {
     const m = UI.wk.mon, rows = weekFile(m).tasks, cut = E.add(m, 7), li = r => `<li><div class="item"><span class="g"><b>${esc(r.title)}</b><small>${short(r.due)}, ${r.minutes} min</small></span><span class="r">${{ todo:'To do', done:'Done', missed:'Missed' }[r.status]}</span></div></li>`, part = (name, l, none) => `<div><h3>${name}</h3>${l.length ? `<ul class="list">${l.map(li).join('')}</ul>` : `<p class="dim">${none}</p>`}</div>`, t = E.monday(today());
@@ -927,6 +938,10 @@ function findIn() {
   const q = $('find').value.trim(), on = new Set([...document.querySelectorAll('[data-a="musF"][aria-pressed="true"]')].map(c => c.dataset.v)); const pass = near => { let all = 0; document.querySelectorAll('.grp').forEach(g => { let n = 0; g.querySelectorAll('li').forEach(l => { l.hidden = !((!on.size || on.has(l.dataset.m)) && E.finds(q, l.dataset.s, near)); n += !l.hidden; }); g.hidden = !n; all += n; }); return all; };
   const all = pass(false) || pass(true); $('noFind').hidden = !!all; const o = $('ownName'); if (o.value === (o.dataset.q || '')) o.value = o.dataset.q = all ? '' : q; // a name you typed yourself stays
 }
+// Done on another day than planned: clear the planned copy in the same week.
+function clearCopy(date, wid) { if (S.plan && E.planned(S.plan, date)?.id !== wid) { const m = E.monday(date), hit = [...Array(7)].map((_, i) => E.add(m, i)).find(d => E.planned(S.plan, d)?.id === wid && !lifts(d).length); if (hit) { const p = clone(S.plan); p.moves[hit] = null; save('plan', p); } } }
+// Keeps what was typed when the sheet is drawn again.
+const didRead = () => { const o = UI.did; o.items.forEach((x, i) => { if (!$('ds' + i)) return; x.sets = $('ds' + i).value; x.r = $('dr' + i).value; if ($('dw' + i)) x.w = num($('dw' + i).value) || 0; }); if ($('didMins')) o.mins = $('didMins').value; if ($('didDate')) o.d = $('didDate').value; };
 const A = {
   how: d => sheet('how', d.id, ...($('sheet').open && UI.sheet[0] !== 'how' ? UI.sheet : [])), howBack: () => sheet(...UI.sheet.slice(2)),
   at(d) { const p = clone(S.plan); p.at = { ...Object.fromEntries(Object.entries(p.at || {}).filter(([k]) => k >= today())), [d.d]:d.p }; save('plan', p); render(); if ($('sheet').open) again(); },
@@ -1052,13 +1067,32 @@ const A = {
   exUp: d => { const l = S.active.items, i = +d.i, a = !!l[i - 1].link, b = !!l[i].link; [l[i - 1], l[i]] = [l[i], l[i - 1]]; l[i - 1].link = a; l[i].link = b; S.active.rest = null; saveActive(); closeSheet(); render(); },
   load: d => { S.active.items[d.i].load = true; saveActive(); closeSheet(); render(); },
   exDrop(d) { const l = S.active.items; if (l.length < 2) return toast('This is the only exercise left.'); const before = clone(l), [x] = [cutItem(l, +d.i)]; S.active.rest = null; saveActive(); closeSheet(); render(); toast('Exercise removed', () => { if (S.active) { S.active.items = before; saveActive(); render(); } }); },
+  allDone(d) { S.active.items[d.i].rows.forEach(r => { if (!r.ok && r.r) { r.ok = true; r.at = Date.now(); } }); S.active.rest = null; saveActive(); render(); },
+  did(d) {
+    const w = d.id ? findW(d.id) : dayWorkout(d.d); if (!w) return; const date = d.d || today(), more = lifts(date).some(l => l.wid === w.id), list = more ? left(w, date) : w.items;
+    if (S.active?.wid === w.id && date === today()) return toast('This workout is open. Tap “Continue workout” and mark its exercises there.');
+    if (!list.length) return toast('Every exercise is already in the log for that day.');
+    UI.rpe = 6; UI.did = { w, d:date, more, mins:E.minutes(w.items, lib()), items:list.map(x => { const e = ex(x.id, x), t = aim(x, e, w.place), s = t.last?.sets.find(q => !q.k); return { id:x.id, name:e.name, muscle:e.muscle, t:!!e.timed, on:!more, sets:x.sets, r:s?.r ?? t.r, w:s ? s.w || 0 : t.w || 0 }; }) }; sheet('did');
+  },
+  didItem(d) { didRead(); const x = UI.did.items[d.i]; x.on = !x.on; again(); },
+  didAll() { didRead(); const l = UI.did.items, on = !l.some(x => x.on); l.forEach(x => x.on = on); again(); },
+  didSave() {
+    didRead(); const o = UI.did, { w } = o, date = o.d, pick = o.items.filter(x => x.on), int = v => Math.round(num(v) || 0); if (!date || date > today()) return toast('Choose today or an earlier day.');
+    if (!pick.length) return toast('Tick at least one exercise.'); const odd = pick.find(x => int(x.sets) < 1 || int(x.sets) > 12 || int(x.r) < 1); if (odd) return toast(`Check ${odd.name}: 1 to 12 sets, and at least 1 ${odd.t ? 'second' : 'rep'}.`);
+    const mins = int(o.mins); if (!o.more && !mins) return toast('Enter the minutes.');
+    const was = lifts(date).find(l => l.wid === w.id), u = was?.u || unit(), old = was && clone(was), have = new Set(was?.items.map(i => i.id)), plan = clone(S.plan);
+    const items = pick.filter(x => !have.has(x.id)).map(x => ({ id:x.id, name:x.name, muscle:x.muscle, ...(x.t ? { t:true } : {}), sets:Array.from({ length:int(x.sets) }, () => ({ w:x.w ? Math.round(E.exact(x.w, unit(), u) * 100) / 100 : 0, r:int(x.r) })) }));
+    if (!items.length) return toast('These exercises are already in the log for that day.');
+    const now = Date.now(), id = was?.id || 'l' + now, l = was ? { ...old, items:[...old.items, ...items] } : { id, at:date === today() ? now : +new Date(E.pd(date)).setHours(12, 0, 0, 0), date, name:w.name, wid:w.id, ...(w.place ? { place:w.place } : {}), kind:'lift', mins, u, effort:feel(UI.rpe), rpe:UI.rpe, note:'', items };
+    save('logs/' + id, l); if (!was) clearCopy(date, w.id); closeSheet(); const g = checkGoals(); render();
+    toast(g || (was ? 'Added to that workout' : w.name + ' is marked as done'), () => { save('logs/' + id, old || null); save('plan', plan); render(); });
+  },
   finish: () => { UI.rpe = 6; sheet('finish'); },
   saveLog() {
     const a = S.active, date = E.ds(new Date(a.at)), id = 'l' + a.at;
     const items = a.items.map(x => ({ id:x.id, name:x.name, muscle:x.muscle, ...(ex(x.id, x).timed ? { t:true } : {}), sets:x.rows.filter(r => r.ok).map(r => ({ w:r.w || 0, r:r.r, ...(r.k ? { k:r.k } : {}) })) })).filter(x => x.sets.length);
     save('logs/' + id, { id, at:a.at, date, name:a.name, wid:a.wid, ...(a.place ? { place:a.place } : {}), kind:'lift', mins:Math.max(1, Math.round(num($('mins').value) || 1)), u:a.u, effort:feel(UI.rpe), rpe:UI.rpe, ...(a.warmed ? { warmed:true } : {}), ...(a.cooled ? { cooled:true } : {}), note:$('note').value.trim(), items });
-    // Done on another day than planned: clear the planned copy in the same week.
-    if (S.plan && E.planned(S.plan, date)?.id !== a.wid) { const m = E.monday(date), hit = [...Array(7)].map((_, i) => E.add(m, i)).find(d => E.planned(S.plan, d)?.id === a.wid && !lifts(d).length); if (hit) { const p = clone(S.plan); p.moves[hit] = null; save('plan', p); } }
+    clearCopy(date, a.wid);
     save('active', null); UI.train = false; UI.tab = 'today'; shown = ''; awake(false); closeSheet(); const g = checkGoals(); render(); sheet('saved', id); if (g) toast(g);
   },
   discard() { const a = clone(S.active); save('active', null); UI.train = false; shown = ''; closeSheet(); render(); toast('Workout discarded', () => { save('active', a); UI.train = true; render(); }); },
