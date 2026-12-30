@@ -1,0 +1,306 @@
+{
+  "app": "workout-planner",
+  "format": "weekly-training",
+  "version": 1,
+  "week": "2026-W52",
+  "from": "2026-12-21",
+  "to": "2026-12-27",
+  "tasksFrom": "2026-12-21",
+  "tasksTo": "2027-01-03",
+  "created": "2026-12-30T06:27:57.687Z",
+  "weightUnit": "kg",
+  "summary": {
+    "done": 2,
+    "planned": 3,
+    "minutes": 96,
+    "sets": 12,
+    "lifted": 6480,
+    "bodyWeight": 84.13,
+    "newBests": [
+      {
+        "id": "leg-press",
+        "name": "Leg press",
+        "weight": 70,
+        "reps": 8
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "wk-2026-12-21-samplea-1",
+      "title": "Full body A",
+      "status": "done",
+      "due": "2026-12-21",
+      "completed": "2026-12-21",
+      "minutes": 48,
+      "kind": "workout",
+      "effort": 7,
+      "notes": "Effort 7 of 10\nLeg press: 70 kg × 8, 70 kg × 8, 70 kg × 8\nIncline barbell press: 65 kg × 8, 65 kg × 8, 65 kg × 8",
+      "exercises": [
+        {
+          "id": "leg-press",
+          "name": "Leg press",
+          "muscle": "Quads",
+          "sets": [
+            {
+              "weight": 70,
+              "reps": 8
+            },
+            {
+              "weight": 70,
+              "reps": 8
+            },
+            {
+              "weight": 70,
+              "reps": 8
+            }
+          ]
+        },
+        {
+          "id": "incline-bar",
+          "name": "Incline barbell press",
+          "muscle": "Chest",
+          "sets": [
+            {
+              "weight": 65,
+              "reps": 8
+            },
+            {
+              "weight": 65,
+              "reps": 8
+            },
+            {
+              "weight": 65,
+              "reps": 8
+            }
+          ]
+        }
+      ],
+      "comment": ""
+    },
+    {
+      "id": "wk-2026-12-21-sampleb-1",
+      "title": "Full body B",
+      "status": "done",
+      "due": "2026-12-23",
+      "completed": "2026-12-23",
+      "minutes": 48,
+      "kind": "workout",
+      "effort": 7,
+      "notes": "Effort 7 of 10\nBarbell Romanian deadlift: 70 kg × 8, 70 kg × 8, 70 kg × 8\nBarbell overhead press: 65 kg × 8, 65 kg × 8, 65 kg × 8",
+      "exercises": [
+        {
+          "id": "rdl",
+          "name": "Barbell Romanian deadlift",
+          "muscle": "Hamstrings",
+          "sets": [
+            {
+              "weight": 70,
+              "reps": 8
+            },
+            {
+              "weight": 70,
+              "reps": 8
+            },
+            {
+              "weight": 70,
+              "reps": 8
+            }
+          ]
+        },
+        {
+          "id": "ohp",
+          "name": "Barbell overhead press",
+          "muscle": "Shoulders",
+          "sets": [
+            {
+              "weight": 65,
+              "reps": 8
+            },
+            {
+              "weight": 65,
+              "reps": 8
+            },
+            {
+              "weight": 65,
+              "reps": 8
+            }
+          ]
+        }
+      ],
+      "comment": ""
+    },
+    {
+      "id": "wk-2026-12-21-samplec-1",
+      "title": "Full body C",
+      "status": "missed",
+      "due": "2026-12-25",
+      "completed": null,
+      "minutes": 46,
+      "kind": "workout",
+      "place": "Gym",
+      "notes": "Dumbbell reverse lunge: 3 × 8 to 12 at 70 kg\nTwo-dumbbell row: 3 × 8 to 12 at 65 kg",
+      "exercises": [
+        {
+          "id": "db-lunge",
+          "name": "Dumbbell reverse lunge",
+          "muscle": "Quads",
+          "plan": {
+            "sets": 3,
+            "low": 8,
+            "high": 12,
+            "unit": "reps",
+            "weight": 70,
+            "rest": 90
+          }
+        },
+        {
+          "id": "two-db-row",
+          "name": "Two-dumbbell row",
+          "muscle": "Back",
+          "plan": {
+            "sets": 3,
+            "low": 8,
+            "high": 12,
+            "unit": "reps",
+            "weight": 65,
+            "rest": 90
+          }
+        }
+      ],
+      "comment": ""
+    },
+    {
+      "id": "wk-2026-12-28-samplec-1",
+      "title": "Full body C",
+      "status": "done",
+      "due": "2026-12-28",
+      "completed": "2026-12-28",
+      "minutes": 48,
+      "kind": "workout",
+      "effort": 7,
+      "notes": "Effort 7 of 10\nDumbbell reverse lunge: 70 kg × 8, 70 kg × 8, 70 kg × 8\nTwo-dumbbell row: 65 kg × 8, 65 kg × 8, 65 kg × 8",
+      "exercises": [
+        {
+          "id": "db-lunge",
+          "name": "Dumbbell reverse lunge",
+          "muscle": "Quads",
+          "sets": [
+            {
+              "weight": 70,
+              "reps": 8
+            },
+            {
+              "weight": 70,
+              "reps": 8
+            },
+            {
+              "weight": 70,
+              "reps": 8
+            }
+          ]
+        },
+        {
+          "id": "two-db-row",
+          "name": "Two-dumbbell row",
+          "muscle": "Back",
+          "sets": [
+            {
+              "weight": 65,
+              "reps": 8
+            },
+            {
+              "weight": 65,
+              "reps": 8
+            },
+            {
+              "weight": 65,
+              "reps": 8
+            }
+          ]
+        }
+      ],
+      "comment": ""
+    },
+    {
+      "id": "wk-2026-12-28-sampleb-1",
+      "title": "Full body B",
+      "status": "todo",
+      "due": "2026-12-30",
+      "completed": null,
+      "minutes": 48,
+      "kind": "workout",
+      "place": "Gym",
+      "notes": "Barbell Romanian deadlift: 3 × 8 to 12 at 70 kg\nBarbell overhead press: 3 × 8 to 12 at 65 kg",
+      "exercises": [
+        {
+          "id": "rdl",
+          "name": "Barbell Romanian deadlift",
+          "muscle": "Hamstrings",
+          "plan": {
+            "sets": 3,
+            "low": 8,
+            "high": 12,
+            "unit": "reps",
+            "weight": 70,
+            "rest": 90
+          }
+        },
+        {
+          "id": "ohp",
+          "name": "Barbell overhead press",
+          "muscle": "Shoulders",
+          "plan": {
+            "sets": 3,
+            "low": 8,
+            "high": 12,
+            "unit": "reps",
+            "weight": 65,
+            "rest": 90
+          }
+        }
+      ],
+      "comment": ""
+    },
+    {
+      "id": "wk-2026-12-28-samplec-2",
+      "title": "Full body C",
+      "status": "todo",
+      "due": "2027-01-01",
+      "completed": null,
+      "minutes": 46,
+      "kind": "workout",
+      "place": "Gym",
+      "notes": "Dumbbell reverse lunge: 3 × 8 to 12 at 70 kg\nTwo-dumbbell row: 3 × 8 to 12 at 65 kg",
+      "exercises": [
+        {
+          "id": "db-lunge",
+          "name": "Dumbbell reverse lunge",
+          "muscle": "Quads",
+          "plan": {
+            "sets": 3,
+            "low": 8,
+            "high": 12,
+            "unit": "reps",
+            "weight": 70,
+            "rest": 90
+          }
+        },
+        {
+          "id": "two-db-row",
+          "name": "Two-dumbbell row",
+          "muscle": "Back",
+          "plan": {
+            "sets": 3,
+            "low": 8,
+            "high": 12,
+            "unit": "reps",
+            "weight": 65,
+            "rest": 90
+          }
+        }
+      ],
+      "comment": ""
+    }
+  ]
+}

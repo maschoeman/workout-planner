@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workout planner</title>
+<meta name="claude:search" content="A phone-sized workout app: it generates strength and fitness workouts from your goal, time and the equipment at each place you train, or asks Claude to tailor one, puts them on a calendar, and tracks every set with a rest timer. Muscle recovery map, supersets, guided warm-up, spoken interval timer, goals, body measurements and a year in review. Moving drawings show each exercise and the muscle it works. Bold colour for each kind of training, with a barbell that loads a plate for each session in the week. Similar to gym log, workout tracker, training planner and SmartGym-style apps.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--app-->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <main id="main"><section class="hero"><p>Workout planner</p><h1>Loading your training</h1></section></main>
+  <div id="bar" hidden></div>
+  <nav id="nav" hidden aria-label="Main"></nav>
+</div>
+<dialog id="sheet" aria-label="Details"><div id="sheetIn"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="library.js"></script>
+<script src="engine.js"></script>
+<script src="figures.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
