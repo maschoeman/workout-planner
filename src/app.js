@@ -116,6 +116,8 @@ const chips = (key, opts, sel, cls = '') => `<div class="chips ${cls}">${opts.ma
 const GOAL = Object.entries(E.GOALS).map(([k, g]) => [k, g.name]);
 const MIN = [20, 30, 45, 60, 75].map(m => [m, m + ' min']);
 
+const MUS = E.BODY.map(m => [m, m]);
+const unmet = w => { const no = (w.muscles || []).filter(m => !w.items.some(x => ex(x.id, x).muscle === m)); return no.length ? `<small>Not included: ${esc(no.join(', ').toLowerCase())}. ${no.length > 1 ? 'They need' : 'It needs'} more time, or equipment that ${esc(place(w.place).name)} doesn't have.</small>` : ''; };
 const withPics = (opts, ids) => opts.map(([k, n]) => [k, pic(E.LIB[ids[k]]) + n]);
 const placeList = ps => `<ul class="list">${ps.map((p, i) => `<li><button type="button" class="item" data-a="place" data-i="${i}"><span><b>${esc(p.name)}</b><small>${p.equip.length ? plural(p.equip.length, 'piece') + ' of equipment' : 'Bodyweight only'}${p.guess ? ', my guess' : ''}</small></span><span class="r">Edit</span></button></li>`).join('')}</ul>`;
 const switcher = (k, pid) => many() ? `<div class="swap" role="group" aria-label="Where you train">${S.profile.places.map(p => `<button class="chip" data-a="at" data-d="${k}" data-p="${p.id}" aria-pressed="${p.id === pid}">${esc(p.name)}</button>`).join('')}</div>` : '';
@@ -511,7 +513,12 @@ const SH = {
     <fieldset><legend>Repeats every</legend><div class="chips days">${D.map((d, i) => `<button class="chip" data-a="repeat" data-id="${id}" data-n="${i}" aria-pressed="${S.plan.week[i] === id}">${d}</button>`).join('')}</div></fieldset>
     <fieldset><legend>Exercises, about ${E.minutes(w.items, lib())} minutes</legend><ul class="list">${w.items.map((x, i) => { const e = ex(x.id, x); return `<li><div class="item"><button class="thumb" data-a="how" data-id="${esc(e.id)}" aria-label="See ${esc(e.name)}">${pic(e)}</button><span class="g"><b>${esc(e.name)}</b><small>${goalText(x, e)}${e.side ? ' each side' : ''}${x.link && w.items[i + 1] ? '. ' + mark(x) : ''}</small></span>
       <button class="icon" data-a="up" data-id="${id}" data-i="${i}" aria-label="Move ${esc(e.name)} up"${i ? '' : ' disabled style="opacity:.25"'}>${ic('up')}</button><button class="btn" data-a="editItem" data-id="${id}" data-i="${i}">Edit</button></div></li>`; }).join('')}</ul></fieldset>
+    ${unmet(w)}<button class="btn" data-a="muscles" data-id="${id}">Choose muscles</button>
     <div class="row"><button class="btn" data-a="pickFor" data-id="${id}">Add an exercise</button><button class="btn" data-a="shuffle" data-id="${id}">New exercises</button><button class="btn bad" data-a="dropWorkout" data-id="${id}">Delete workout</button></div>`;
+  },
+  muscles() {
+    const { id, mus } = UI.wm, w = findW(id); if (!w) return head('Workout') + '<p>This workout was removed.</p>';
+    return head('Muscles for ' + esc(w.name)) + `<fieldset><legend>Train these</legend>${chips('m.mus', MUS, mus)}</fieldset><button class="btn main" data-a="musclesSet">Build new exercises</button><small>This replaces the exercises in this workout with ones for these muscles that fit your equipment at ${esc(place(w.place).name)}. You can undo it.</small><button class="btn" data-a="workout" data-id="${id}">Back</button>`;
   },
   editItem(id, i) {
     const x = findW(id)?.items[i]; if (!x) return head('Exercise');
@@ -526,9 +533,10 @@ const SH = {
   pick(to, id, i) {
     const items = to === 'a' ? S.active.items : findW(id).items, cur = i == null ? null : ex(items[i].id, items[i]);
     const have = new Set(items.map(x => x.id)), best = cur && lib()[cur.id] ? E.alts(cur.id, pro(to === 'a' ? S.active.place : findW(id).place), lib()).filter(e => !have.has(e.id)) : [];
-    const row = e => `<li data-s="${esc((e.name + ' ' + e.muscle + ' ' + E.PAT[e.pat]).toLowerCase())}"><button class="item" data-a="picked" data-to="${to}" data-id="${esc(id || '')}" data-i="${i ?? ''}" data-e="${esc(e.id)}"><span class="thumb">${pic(e)}</span><span class="g"><b>${esc(e.name)}</b><small>${esc(e.muscle)}, ${e.eq.length ? kitText(e) : e.own ? 'your own' : 'no equipment'}</small></span></button></li>`;
+    const row = e => `<li data-m="${esc(e.muscle)}" data-s="${esc((e.name + ' ' + e.muscle + ' ' + E.PAT[e.pat]).toLowerCase())}"><button class="item" data-a="picked" data-to="${to}" data-id="${esc(id || '')}" data-i="${i ?? ''}" data-e="${esc(e.id)}"><span class="thumb">${pic(e)}</span><span class="g"><b>${esc(e.name)}</b><small>${esc(e.muscle)}, ${e.eq.length ? kitText(e) : e.own ? 'your own' : 'no equipment'}</small></span></button></li>`;
     const pid = to === 'a' ? S.active.place : findW(id).place, rest = Object.values(lib()).filter(e => !have.has(e.id) && !best.includes(e)).sort((a, b) => a.name.localeCompare(b.name)), can = rest.filter(e => E.fits(e, place(pid).equip)), cannot = rest.filter(e => !can.includes(e));
     return head(cur ? 'Swap ' + esc(cur.name) + (to === 'all' ? ' everywhere' : '') : 'Add an exercise') + `<input id="find" type="search" autocomplete="off" placeholder="Search by name or muscle" aria-label="Search exercises">
+    <fieldset><legend>Muscles</legend><div class="chips">${[...E.BODY, 'Full body', 'Conditioning', 'Other'].filter(m => m !== 'Other' || Object.values(lib()).some(e => e.muscle === m)).map(m => `<button class="chip" data-a="musF" data-v="${m}" aria-pressed="false">${m}</button>`).join('')}</div></fieldset><p id="noFind" hidden>No exercise matches. Choose other muscles or change the search.</p>
     ${best.length ? `<fieldset class="grp"><legend>Trains the same thing</legend><ul class="list">${best.map(row).join('')}</ul></fieldset>` : ''}
     <fieldset class="grp"><legend>With your equipment at ${esc(place(pid).name)}</legend><ul class="list">${can.map(row).join('')}</ul></fieldset>
     ${cannot.length ? `<fieldset class="grp"><legend>Needs other equipment</legend><ul class="list">${cannot.map(row).join('')}</ul></fieldset>` : ''}
@@ -537,9 +545,10 @@ const SH = {
   gen() {
     const g = UI.gen, w = g.w;
     return head(g.date ? 'Generate for ' + short(g.date) : 'Generate a workout') + `<fieldset><legend>Focus</legend>${chips('g.focus', withPics(E.ONEOFF.map(k => [k, E.FOCUS[k].name]), { full:'deadlift', upper:'bench-press', lower:'back-squat', push:'db-press', pull:'pull-up', legs:'db-lunge', core:'plank', cond:'tread-run' }), g.focus, 'pics four')}${g.auto ? `<small>${g.auto}</small>` : ''}</fieldset>
+    <fieldset><legend>Or choose muscles</legend>${chips('g.mus', MUS, g.mus || [])}</fieldset>
     <fieldset><legend>Time</legend>${chips('g.minutes', MIN, g.minutes)}</fieldset><fieldset><legend>Style</legend>${chips('g.style', [['sets', 'Straight sets'], ['pair', 'Supersets, less resting']], g.style)}</fieldset>${many() ? `<fieldset><legend>Where</legend>${chips('g.place', S.profile.places.map(p => [p.id, esc(p.name)]), g.place)}</fieldset>` : ''}
     <button class="btn" data-a="again">${w ? 'Try another version' : 'Generate'}</button>
-    ${w ? `<section><h3>${esc(w.name)}, about ${E.minutes(w.items, lib())} minutes</h3>${itemList(w.items, true, w.place)}</section>${w.items.length < 3 ? '<small>Few exercises match the equipment here. Change the focus, or add equipment under Plan.</small>' : ''}
+    ${w && !w.items.length ? `<p>No exercise for this fits the equipment at ${esc(place(w.place).name)}. Choose other muscles, or add equipment under Plan.</p>` : w ? `<section><h3>${esc(w.name)}, about ${E.minutes(w.items, lib())} minutes</h3>${itemList(w.items, true, w.place)}</section>${unmet(w)}${!w.muscles && w.items.length < 3 ? '<small>Few exercises match the equipment here. Change the focus, or add equipment under Plan.</small>' : ''}
     <button class="btn main" data-a="genStart">Start now</button><label for="genDate">Or schedule it for<input type="date" id="genDate" min="${today()}" value="${g.date || E.add(today(), 1)}"></label><button class="btn" data-a="genPut">Save to my calendar</button>` : ''}`;
   },
   settings() { return head('Your setup') + setupForm() + `<button class="btn main" data-a="makePlan">Build a new plan</button><button class="btn" data-a="keepPlan">Save and keep my workouts</button><small>A new plan replaces your weekly workouts from today. Your history stays.</small>`; },
@@ -851,7 +860,7 @@ function okDoc(p, v) {
   if (!v || typeof v !== 'object' || (p.includes('/') && !/^[\w-]{1,60}$/.test(id))) return false;
   try { switch (k) {
     case 'profile': N(v, 'minutes', 'level'); return arr(v.days) && v.days.every(d => d >= 0 && d < 7) && !!E.GOALS[v.goal] && ['kg','lb'].includes(v.unit) && (!v.places || (arr(v.places) && v.places.length > 0 && v.places.every(x => ID(x.id) && arr(x.equip) && x.equip.every(ID)))) && (!!v.places || arr(v.equip));
-    case 'plan': return arr(v.workouts) && !!v.week && !!v.moves && DAY(v.start) && v.workouts.every(w => ID(w.id) && (!w.place || ID(w.place)) && arr(w.items) && w.items.every(item)) && ['block','easy','snooze'].every(f => v[f] == null || DAY(v[f]));
+    case 'plan': return arr(v.workouts) && !!v.week && !!v.moves && DAY(v.start) && v.workouts.every(w => ID(w.id) && (!w.muscles || (arr(w.muscles) && w.muscles.every(m => E.BODY.includes(m)))) && (!w.place || ID(w.place)) && arr(w.items) && w.items.every(item)) && ['block','easy','snooze'].every(f => v[f] == null || DAY(v[f]));
     case 'custom': return arr(v.items) && v.items.every(c => ID(c.id) && typeof c.name === 'string' && (T(c, 'name', 'muscle', 'cue'), !c.eq || (arr(c.eq) && c.eq.every(q => typeof q === 'string' && /^[\w/]+$/.test(q)))) && (!c.sec || (arr(c.sec) && c.sec.every(m => E.BODY.includes(m)))));
     case 'goals': return arr(v.items) && v.items.every(g => ID(g.id) && ['lift','bw','meas','count'].includes(g.type) && DAY(g.from) && (!g.ref || ID(g.ref)) && ['by','done'].every(f => g[f] == null || DAY(g[f])) && (N(g, 'target', 'start', 'reps'), true));
     case 'logs': N(v, 'mins', 'km', 'at', 'rpe'); if (v.rpe) v.rpe = Math.min(10, Math.max(1, v.rpe)); return ID(v.id) && v.id === id && DAY(v.date) && v.at > 0 && (v.kind === 'act' || arr(v.items)) && (v.items || []).every(i => ID(i?.id) && (i.sets = (arr(i.sets) ? i.sets : []).map(s => ({ w:Number(s.w) || 0, r:Number(s.r) || 0, ...(['w','d'].includes(s.k) ? { k:s.k } : {}) })), true));
@@ -900,7 +909,7 @@ async function sync(loud) {
 // ---------- Actions ----------
 const editPlan = (fn, msg) => { const old = clone(S.plan), p = clone(S.plan); fn(p); save('plan', p); render(); if (msg) toast(msg, () => { save('plan', old); render(); }); };
 const profile4 = g => ({ ...pro(g.place), minutes:g.minutes });
-const roll = () => { const g = UI.gen; if (!g.focus) return; g.w = E.build(g.focus, profile4(g), Math.random() * 1e9 | 0); if (g.style === 'pair') g.w.items = E.pair(g.w.items, lib()); };
+const roll = () => { const g = UI.gen; const f = g.mus?.length ? g.mus : g.focus; if (!f) return; g.w = E.build(f, profile4(g), Math.random() * 1e9 | 0); if (g.style === 'pair') g.w.items = E.pair(g.w.items, lib()); };
 const newItem = id => { const e = ex(id); return e.own ? { id, sets:3, lo:e.timed ? 30 : 8, hi:e.timed ? 60 : 12, rest:60 } : E.dose(e, S.profile?.goal || 'muscle'); };
 function putExercise(to, id, i, eid) {
   const n = newItem(eid); i = i === '' || i == null ? null : +i;
@@ -910,6 +919,12 @@ function putExercise(to, id, i, eid) {
     else i == null ? a.items.push(x) : a.items.splice(i, 1, x); saveActive(); closeSheet(); render(); $('ex' + (i ?? a.items.length - 1))?.scrollIntoView({ block:'center' }); }
   else if (to === 'all') { const old = findW(id).items[i].id; let c = 0; editPlan(p => p.workouts.forEach(w => { const k = w.items.findIndex(x => x.id === old); if (k < 0 || w.items.some(x => x.id === eid)) return; w.items[k] = { ...n, sets:w.items[k].sets, ...(w.items[k].link ? { link:true } : {}) }; c++; }), 'Swapped everywhere'); sheet('workout', id); $('toast').querySelector('span').textContent = `Swapped in ${plural(c, 'workout')}`; }
   else { editPlan(p => { const w = p.workouts.find(w => w.id === id); if (i == null) w.items.push(n); else { n.sets = w.items[i].sets; if (w.items[i].link) n.link = true; w.items.splice(i, 1, n); } }, i == null ? 'Exercise added' : 'Exercise swapped'); sheet('workout', id); }
+}
+// Narrows the exercise list by the search box and the chosen muscles.
+function findIn() {
+  const q = $('find').value.trim().toLowerCase().split(/\s+/), on = new Set([...document.querySelectorAll('[data-a="musF"][aria-pressed="true"]')].map(c => c.dataset.v)); let all = 0;
+  document.querySelectorAll('.grp').forEach(g => { let n = 0; g.querySelectorAll('li').forEach(l => { l.hidden = !((!on.size || on.has(l.dataset.m)) && q.every(w => l.dataset.s.includes(w))); n += !l.hidden; }); g.hidden = !n; all += n; });
+  $('noFind').hidden = !!all;
 }
 const A = {
   how: d => sheet('how', d.id, ...($('sheet').open && UI.sheet[0] !== 'how' ? UI.sheet : [])), howBack: () => sheet(...UI.sheet.slice(2)),
@@ -961,13 +976,14 @@ const A = {
   month: d => { const f = E.pd(UI.month); UI.month = E.ds(new Date(f.getFullYear(), f.getMonth() + +d.n, 1)); render(); }, more: () => { UI.more = true; render(); },
   day: d => sheet('day', d.d), workout: d => sheet('workout', d.id), log: d => sheet('log', d.id),
   chip(d, el) {
-    let o, k = d.k; if (k === 'rpe' || k === 'actType') o = UI; else if (/^[hlt]\./.test(k)) { o = { h:UI.hi, l:UI.gl, t:UI.rt }[k[0]]; k = k.slice(2); } else if (k.startsWith('ai.')) { o = UI.ai; k = k.slice(3); } else if (k.startsWith('pl.')) { o = UI.form.places[UI.pi]; k = k.slice(3); } else if (k.startsWith('dp.')) { o = UI.form.dayPlace; k = k.slice(3); } else if (k.startsWith('g.')) { o = UI.gen; k = k.slice(2); } else o = UI.form;
+    let o, k = d.k; if (k === 'rpe' || k === 'actType') o = UI; else if (/^[hlt]\./.test(k)) { o = { h:UI.hi, l:UI.gl, t:UI.rt }[k[0]]; k = k.slice(2); } else if (k.startsWith('ai.')) { o = UI.ai; k = k.slice(3); } else if (k.startsWith('pl.')) { o = UI.form.places[UI.pi]; k = k.slice(3); } else if (k.startsWith('dp.')) { o = UI.form.dayPlace; k = k.slice(3); } else if (k.startsWith('g.')) { o = UI.gen; k = k.slice(2); if (k === 'mus') o.mus ||= []; } else if (k === 'm.mus') { o = UI.wm; k = 'mus'; } else o = UI.form;
     const cur = o[k], v = typeof cur === 'number' || k === 'days' ? +d.v : d.v;
     if (Array.isArray(cur)) { o[k] = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]; el.setAttribute('aria-pressed', o[k].includes(v)); }
     else { o[k] = v; el.parentNode.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === el)); }
     if (k === 'days' && o === UI.form && o.places.length > 1) $('sheet').open ? again() : render();
     if (d.k === 'ai.kind') { UI.ai.text = $('aiText').value; again(); }
-    if (d.k === 'g.focus' || d.k === 'g.minutes' || d.k === 'g.place' || d.k === 'g.style') if (UI.gen.w) { UI.gen.auto = ''; roll(); again(); }
+    if (d.k === 'g.focus') o.mus = []; if (d.k === 'g.mus') o.focus = o.mus.length ? null : 'full';
+    if (d.k === 'g.focus' || d.k === 'g.mus' || d.k === 'g.minutes' || d.k === 'g.place' || d.k === 'g.style') if (UI.gen.w) { UI.gen.auto = ''; roll(); again(); }
     if (d.k === 'h.place') { UI.hi.ids = hiPick(UI.hi.ids.length); } if (/^[hlt]\./.test(d.k)) again();
   },
   settings: () => { UI.form = clone(S.profile); sheet('settings'); },
@@ -992,7 +1008,13 @@ const A = {
   skip: d => { editPlan(p => { p.moves[d.d] = null; }, 'Skipped'); closeSheet(); },
   put: d => { editPlan(p => { p.moves[d.d] = d.id; }, 'Added to ' + short(d.d)); closeSheet(); },
   repeat: d => { editPlan(p => { if (p.week[d.n] === d.id) delete p.week[d.n]; else p.week[d.n] = d.id; for (const k in p.moves) if (k >= today() && E.dow(k) === +d.n) delete p.moves[k]; }); again(); },
-  shuffle: d => { editPlan(p => { const w = p.workouts.find(w => w.id === d.id), n = E.build(E.FOCUS[w.focus] ? w.focus : 'full', pro(w.place), Math.random() * 1e9 | 0, new Set(w.items.map(i => i.id))); w.items = n.items; }, 'New exercises in'); again(); },
+  shuffle: d => { editPlan(p => { const w = p.workouts.find(w => w.id === d.id), n = E.build(w.muscles?.length ? w.muscles : E.FOCUS[w.focus] ? w.focus : 'full', pro(w.place), Math.random() * 1e9 | 0, new Set(w.items.map(i => i.id))); w.items = n.items; }, 'New exercises in'); again(); },
+  muscles(d) { const w = findW(d.id), has = new Set(w.items.map(x => ex(x.id, x).muscle)); UI.wm = { id:d.id, mus:w.muscles?.length ? [...w.muscles] : E.BODY.filter(m => has.has(m)) }; sheet('muscles'); },
+  musclesSet() { const { id, mus } = UI.wm; if (!mus.length) return toast('Choose at least one muscle.');
+    const w = findW(id), n = E.build(mus, pro(w.place), Math.random() * 1e9 | 0); if (!n.items.length) return toast(`No exercise for this fits the equipment at ${place(w.place).name}.`);
+    const base = w.name.replace(/ \d+$/, ''), auto = Object.values(E.FOCUS).some(f => f.name === base) || (w.muscles && E.listed(w.muscles) === base);
+    editPlan(p => { const o = p.workouts.find(x => x.id === id); Object.assign(o, { items:n.items, muscles:n.muscles, focus:null, ...(auto ? { name:n.name } : {}) }); }, 'New exercises in'); sheet('workout', id); },
+  musF(d, el) { el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true'); findIn(); },
   up: d => { editPlan(p => { const l = p.workouts.find(w => w.id === d.id).items; const [a, b] = [!!l[d.i - 1].link, !!l[d.i].link]; [l[d.i - 1], l[d.i]] = [{ ...l[d.i], link:a }, { ...l[d.i - 1], link:b }]; }); again(); },
   editItem: d => sheet('editItem', d.id, +d.i),
   saveItem(d) { const v = k => Math.round(num($('i-' + k).value) ?? 0), sets = v('sets'), lo = v('lo'), hi = v('hi'), rest = v('rest');
@@ -1103,7 +1125,7 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-a]'
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
   if (d.f && S.active) { const r = S.active.items[d.i].rows[d.j], v = num(t.value); r[d.f] = d.f === 'r' && v != null ? Math.round(v) : v; saveActive(); }
-  if (t.id === 'find') { const q = t.value.trim().toLowerCase().split(/\s+/); document.querySelectorAll('.grp').forEach(g => { let n = 0; g.querySelectorAll('li').forEach(l => { l.hidden = !q.every(w => l.dataset.s.includes(w)); n += !l.hidden; }); g.hidden = !n; }); }
+  if (t.id === 'find') findIn();
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'lift') { UI.lift = e.target.value; render(); }

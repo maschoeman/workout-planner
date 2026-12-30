@@ -254,17 +254,22 @@ box-tap|Box toe taps|cond|Conditioning|box|1|bt|Quick light taps, stay on the ba
     return { id:e.id, ...d };
   }
 
+  const listed = m => { const l = m.map((x, i) => i ? x.toLowerCase() : x); return l.length > 3 ? `${l.slice(0, 2).join(', ')} and ${l.length - 2} more` : l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0]; };
+  // focus: a key of FOCUS, or a list of muscles from BODY.
   function build(focus, p, seed, used = new Set()) {
+    const own = Array.isArray(focus) ? BODY.filter(m => focus.includes(m)) : null, pats = new Set();
     const r = rng(seed), items = [], mine = new Set(), budget = p.minutes + 3;
     const pick = pat => {
-      const c = Object.values(LIB).filter(e => e.pat === pat && !mine.has(e.id) && usable(e, p));
+      const c = Object.values(LIB).filter(e => (own ? e.muscle === pat : e.pat === pat) && !mine.has(e.id) && usable(e, p));
       if (!c.length) return null;
       const score = e => r() * 1.6 - (e.extra ? .5 : 0) + (used.has(e.id) ? -1.5 : 0) + (!e.eq.length ? 0 : !e.body || pat === 'cond' ? 1.4 : uses(e, 'pull') || uses(e, 'dip') || uses(e, 'apull') ? 1.1 : .3) + (e.compound ? .4 : 0)
-        + (p.goal === 'strength' && uses(e, 'bar') ? 1.2 : 0) + (e.lv === p.level ? .3 : 0);
+        + (p.goal === 'strength' && uses(e, 'bar') ? 1.2 : 0) + (e.lv === p.level ? .3 : 0)
+        + (own && pats.has(e.pat) ? -1.2 : 0) + (own && e.compound && !items.some(x => LIB[x.id].muscle === pat) ? .8 : 0);
       return c.map(e => [score(e), e]).sort((a, b) => b[0] - a[0])[0][1];
     };
-    let slots = FOCUS[focus].slots;
-    if (p.goal === 'fit' && !['cond','core'].includes(focus)) slots = [...slots.slice(0, 3), 'cond', ...slots.slice(3)];
+    // Chosen muscles take turns, so a short session still reaches each of them.
+    let slots = own ? Array(own.length === 1 ? 5 : own.length === 2 ? 4 : own.length === 3 ? 3 : 2).fill(own).flat() : FOCUS[focus].slots;
+    if (!own && p.goal === 'fit' && !['cond','core'].includes(focus)) slots = [...slots.slice(0, 3), 'cond', ...slots.slice(3)];
     for (const pat of slots) {
       const e = pick(pat); if (!e) continue;
       const x = dose(e, p.goal);
@@ -273,7 +278,7 @@ box-tap|Box toe taps|cond|Conditioning|box|1|bt|Quick light taps, stay on the ba
         if (items.length < 3) { items.forEach(i => i.sets = Math.min(i.sets, 2)); }
         else if (minutes([...items, x]) > budget) continue;
       }
-      items.push(x); mine.add(e.id); used.add(e.id);
+      items.push(x); mine.add(e.id); used.add(e.id); pats.add(e.pat);
     }
     // Spare time becomes extra sets on the main lifts, up to five each.
     for (let n = 0; n < 2; n++) for (const x of items) {
@@ -283,7 +288,7 @@ box-tap|Box toe taps|cond|Conditioning|box|1|bt|Quick light taps, stay on the ba
     for (let n = 0; n < 4 && minutes(items) > p.minutes + 4; n++) items.forEach(x => x.rest = Math.max(45, Math.round(x.rest * .8 / 5) * 5));
     const order = i => { const e = LIB[i.id]; return e.pat === 'cond' ? 3 : e.pat === 'core' ? 2 : e.compound ? 0 : 1; };
     if (focus !== 'cond') items.sort((a, b) => order(a) - order(b));
-    return { id: uid(), name: FOCUS[focus].name, focus, items, place: p.place };
+    return own ? { id: uid(), name: listed(own), focus: null, muscles: own, items, place: p.place } : { id: uid(), name: FOCUS[focus].name, focus, items, place: p.place };
   }
 
   // The same workout with other equipment: keep what fits, replace the rest like for like.
@@ -470,6 +475,6 @@ box-tap|Box toe taps|cond|Conditioning|box|1|bt|Quick light taps, stay on the ba
     return { ...t, fav, mus, months, days, pr, streak:streak(L, goal, y + '-12-31'), gain:Object.entries(gain).filter(g => g[1] > 0).sort((a, b) => b[1] - a[1]).map(([id, v]) => ({ id, v, from:first[id] })), low:BODY.filter(m => !['Forearms','Inner thighs','Lower back'].includes(m)).map(m => [m, mus.find(x => x[0] === m)?.[1] || 0]).sort((a, b) => a[1] - b[1])[0] };
   }
 
-  return { MOVES, ROUTINES:More.routines, BODY, warm, cool, moveTime, group, pair, recovery, rested, rpeOf, load, kcal, volume, exact, stalled, review, refresh, streak, span, records, year, LIB, PAT, KIT, EQUIP, PRESETS, upgrade, placeOf, at, fits, uses, adapt, GOALS, FOCUS, SPLIT, ONEOFF, uid, usable, minutes, dose, build, makePlan, ds, pd, add, dow, monday, planned, conv, step, oneRM, target, bests, alts };
+  return { listed, MOVES, ROUTINES:More.routines, BODY, warm, cool, moveTime, group, pair, recovery, rested, rpeOf, load, kcal, volume, exact, stalled, review, refresh, streak, span, records, year, LIB, PAT, KIT, EQUIP, PRESETS, upgrade, placeOf, at, fits, uses, adapt, GOALS, FOCUS, SPLIT, ONEOFF, uid, usable, minutes, dose, build, makePlan, ds, pd, add, dow, monday, planned, conv, step, oneRM, target, bests, alts };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
