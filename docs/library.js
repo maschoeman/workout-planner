@@ -147,6 +147,7 @@ thruster|Barbell thruster|full|Full body|bar+rack|3|cskl|One smooth move from sq
 db-thruster|Dumbbell thruster|full|Full body|db|2|csk|Let your legs drive the press.|thruster|db
 kb-thruster|Kettlebell thruster|full|Full body|kb|2|csk|Stand up fast and let the bell float up.|thruster|kb
 power-clean|Power clean|full|Full body|bar|3|cl|Learn this one with a coach first. Bar close, fast elbows.|clean|bar
+db-high|Dumbbell high pull|delt|Shoulders|db|2|cs|Hips first, elbows high and wide.|highpull|db
 db-clean|Dumbbell clean|full|Full body|db|2|cl|Jump the weight up, catch it softly at your shoulders.|clean|db
 kb-clean|Kettlebell clean|full|Full body|kb|2|clu|Keep the bell close so it does not bang your wrist.|clean|kb
 db-snatch|Dumbbell snatch|full|Full body|db|3|clsu|One fast move from floor to overhead.|snatch|db
@@ -548,6 +549,7 @@ thruster:Hold the bar on the front of your shoulders, feet shoulder-width apart.
 db-thruster:Hold the dumbbells at your shoulders, feet shoulder-width apart.
 kb-thruster:Hold the bell or bells at your shoulders, feet shoulder-width apart.
 power-clean:Stand over the bar as for a deadlift, hands just outside your knees.
+db-high:Hold the dumbbells in front of your thighs and hinge slightly.
 db-clean:Let the dumbbells hang beside your legs and hinge slightly.
 kb-clean:Put the bell between your feet and hinge to grip it with one hand.
 db-snatch:Put a dumbbell between your feet and grip it with one hand, back flat.
